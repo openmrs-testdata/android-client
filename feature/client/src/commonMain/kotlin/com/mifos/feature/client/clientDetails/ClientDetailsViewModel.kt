@@ -59,12 +59,40 @@ class ClientDetailsViewModel(
     private val _showLoading = MutableStateFlow(true)
     val showLoading = _showLoading.asStateFlow()
 
+//    private val _lastUploadedFilePath = MutableStateFlow<String?>(null)
+//    val lastUploadedFilePath = _lastUploadedFilePath.asStateFlow()
+
+
     init {
         viewModelScope.launch {
             getUserProfile()
         }
     }
     private fun uploadImage(id: Int, imageFile: PlatformFile) = viewModelScope.launch {
+        uploadClientImageUseCase(id, createImageRequestBody(imageFile)).collect { result ->
+            when (result) {
+                is DataState.Error -> {
+                    _clientDetailsUiState.value =
+                        ClientDetailsUiState.ShowError(result.message)
+                    _showLoading.value = false
+                }
+
+                is DataState.Loading -> {
+                    _showLoading.value = true
+                }
+
+                is DataState.Success -> {
+                    _clientDetailsUiState.value = ClientDetailsUiState.ShowUploadImageSuccessfully(
+                        result.data,
+                    )
+                    getUserProfile()
+                    _showLoading.value = false
+                }
+            }
+        }
+    }
+
+    private fun uploadImages(id: Int, imageFile: PlatformFile) = viewModelScope.launch {
         uploadClientImageUseCase(id, createImageRequestBody(imageFile)).collect { result ->
             when (result) {
                 is DataState.Error -> {
@@ -130,8 +158,10 @@ class ClientDetailsViewModel(
         viewModelScope.launch {
             try {
                 _showLoading.value = true
-                val compressed = compressImage(imageFile, clientId.toString())
+
                 uploadImage(clientId, compressed)
+                uploadImages(clientId, compressed)
+
             } catch (e: Exception) {
                 _showLoading.value = false
                 _clientDetailsUiState.value = ClientDetailsUiState.ShowError(e.message ?: "Unexpected error")
@@ -150,4 +180,6 @@ class ClientDetailsViewModel(
             }
         }
     }
+
+
 }
