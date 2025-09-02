@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -58,14 +59,15 @@ import com.mifos.core.designsystem.component.MifosSweetError
 import com.mifos.core.designsystem.icon.MifosIcons
 import com.mifos.core.model.objects.account.loan.PaymentTypeOptions
 import com.mifos.core.model.objects.collectionsheets.LoanAndClientName
+import com.mifos.core.model.objects.collectionsheets.LoanCollectionSheet
 import com.mifos.core.network.model.IndividualCollectionSheetPayload
-import com.mifos.core.ui.util.DevicePreview
 import com.mifos.room.entities.collectionsheet.ClientCollectionSheet
 import com.mifos.room.entities.collectionsheet.IndividualCollectionSheet
 import com.mifos.room.entities.noncore.BulkRepaymentTransactions
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -178,17 +180,17 @@ internal fun IndividualCollectionSheetDetailsScreen(
             } else {
                 LazyColumn {
                     sheet.clients?.toList()?.let {
-                        itemsIndexed(it) { index, client ->
+                        itemsIndexed(it.zip(loansAndClientNames)) { index,(client, loanAndClientName) ->
                             IndividualCollectionSheetItem(
                                 client = client,
-                                index = index,
+                                loan = loanAndClientName.loan,
                                 onClick = {
                                     sheet.paymentTypeOptions?.let { paymentTypeOptions ->
                                         submit(
                                             index,
                                             payload,
-                                            paymentTypeOptions.map { paymentTypeOption -> paymentTypeOption.name.toString() },
-                                            loansAndClientNames[index],
+                                            paymentTypeOptions.map { it.name.toString() },
+                                            loanAndClientName,
                                             paymentTypeOptions.toList(),
                                             client.clientId,
                                         )
@@ -206,10 +208,11 @@ internal fun IndividualCollectionSheetDetailsScreen(
 @Composable
 private fun IndividualCollectionSheetItem(
     client: ClientCollectionSheet,
-    index: Int,
+    loan: LoanCollectionSheet?,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+
     OutlinedCard(
         modifier = modifier
             .padding(6.dp)
@@ -246,18 +249,16 @@ private fun IndividualCollectionSheetItem(
                     Text(
                         text = it,
                         style = MaterialTheme.typography.bodyLarge,
-
                     )
                 }
                 Row {
                     Text(
                         text = stringResource(Res.string.feature_collection_sheet_total_due),
                         style = MaterialTheme.typography.bodyMedium,
-
                     )
                     Spacer(modifier = Modifier.width(16.dp))
                     Text(
-                        text = client.loans?.get(index)?.totalDue.toString(),
+                        text = (loan?.totalDue ?: 0.0).toString(),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -268,18 +269,16 @@ private fun IndividualCollectionSheetItem(
                     )
                     Spacer(modifier = Modifier.width(16.dp))
                     Text(
-                        text = client.loans?.get(index)?.chargesDue.toString(),
+                        text = (loan?.chargesDue ?: 0.0).toString(),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                Text(
-                    text = "${client.loans?.get(index)?.productShortName} (#${
-                        client.loans?.get(
-                            index,
-                        )?.productShortName
-                    })",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                if (loan?.productShortName != null) {
+                    Text(
+                        text = "${loan.productShortName} (#${loan.productShortName})",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
             Icon(
                 imageVector = MifosIcons.ArrowForward,
@@ -289,7 +288,7 @@ private fun IndividualCollectionSheetItem(
     }
 }
 
-@DevicePreview
+@Preview
 @Composable
 private fun IndividualCollectionSheetDetailsScreenEmptyPreview() {
     IndividualCollectionSheetDetailsScreen(
@@ -303,7 +302,7 @@ private fun IndividualCollectionSheetDetailsScreenEmptyPreview() {
     )
 }
 
-@DevicePreview
+@Preview
 @Composable
 private fun IndividualCollectionSheetDetailsScreenErrorPreview() {
     IndividualCollectionSheetDetailsScreen(
@@ -317,7 +316,7 @@ private fun IndividualCollectionSheetDetailsScreenErrorPreview() {
     )
 }
 
-@DevicePreview
+@Preview
 @Composable
 private fun IndividualCollectionSheetDetailsScreenLoadingPreview() {
     IndividualCollectionSheetDetailsScreen(
@@ -331,7 +330,7 @@ private fun IndividualCollectionSheetDetailsScreenLoadingPreview() {
     )
 }
 
-@DevicePreview
+@Preview
 @Composable
 private fun IndividualCollectionSheetDetailsScreenSuccessPreview() {
     IndividualCollectionSheetDetailsScreen(

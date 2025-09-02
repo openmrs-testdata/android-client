@@ -25,16 +25,16 @@ import androidx.compose.ui.Modifier
 import com.mifos.core.designsystem.component.MifosScaffold
 import com.mifos.core.designsystem.component.MifosTabRow
 import com.mifos.core.designsystem.utility.TabContent
-import com.mifos.core.ui.util.DevicePreview
 import com.mifos.feature.individualCollectionSheet.newIndividualCollectionSheet.NewIndividualCollectionSheetScreen
 import com.mifos.feature.individualCollectionSheet.savedIndividualCollectionSheet.SavedIndividualCollectionSheetCompose
 import com.mifos.room.entities.collectionsheet.IndividualCollectionSheet
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.ui.tooling.preview.Preview
 
 @Composable
 internal fun IndividualCollectionSheetScreen(
     onBackPressed: () -> Unit,
-    onDetail: (String, IndividualCollectionSheet) -> Unit,
+    onDetail: (IndividualCollectionSheet) -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -69,8 +69,8 @@ enum class IndividualCollectionSheetScreenContents {
     SAVED,
 }
 
-@DevicePreview
+@Preview
 @Composable
 private fun IndividualCollectionSheetScreenPreview() {
-    IndividualCollectionSheetScreen(onBackPressed = {}, onDetail = { _, _ -> })
+    IndividualCollectionSheetScreen(onBackPressed = {}, onDetail = {  _ -> })
 }

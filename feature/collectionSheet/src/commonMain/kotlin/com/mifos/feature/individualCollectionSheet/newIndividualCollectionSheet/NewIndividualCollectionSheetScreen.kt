@@ -58,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mifos.core.common.utils.Constants
 import com.mifos.core.common.utils.DateHelper
 import com.mifos.core.designsystem.component.MifosBottomSheet
 import com.mifos.core.designsystem.component.MifosButton
@@ -66,18 +67,20 @@ import com.mifos.core.designsystem.component.MifosDatePickerTextField
 import com.mifos.core.designsystem.component.MifosScaffold
 import com.mifos.core.designsystem.component.MifosTextFieldDropdown
 import com.mifos.core.network.model.RequestCollectionSheetPayload
-import com.mifos.core.ui.util.DevicePreview
 import com.mifos.room.entities.collectionsheet.IndividualCollectionSheet
 import com.mifos.room.entities.organisation.OfficeEntity
 import com.mifos.room.entities.organisation.StaffEntity
 import kotlinx.datetime.Clock
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.ui.tooling.preview.Preview
+import org.jetbrains.compose.ui.tooling.preview.PreviewParameter
+import org.jetbrains.compose.ui.tooling.preview.PreviewParameterProvider
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 internal fun NewIndividualCollectionSheetScreen(
     viewModel: NewIndividualCollectionSheetViewModel = koinViewModel(),
-    onDetail: (String, IndividualCollectionSheet) -> Unit,
+    onDetail: (IndividualCollectionSheet) -> Unit,
 ) {
     val state = viewModel.newIndividualCollectionSheetUiState.collectAsStateWithLifecycle().value
 
@@ -92,8 +95,8 @@ internal fun NewIndividualCollectionSheetScreen(
                     officeId = id
                     transactionDate = date
                     staffId = idStaff
-                    locale = "en"
-                    dateFormat = "dd-MM-yyyy"
+                    locale = Constants.LOCALE_EN
+                    dateFormat = DateHelper.SHORT_MONTH
                 },
             )
         },
@@ -107,7 +110,7 @@ internal fun NewIndividualCollectionSheetScreen(
     getStaffList: (Int) -> Unit,
     generateCollection: (Int, Int, String) -> Unit,
     modifier: Modifier = Modifier,
-    onDetail: (String, IndividualCollectionSheet) -> Unit,
+    onDetail: (IndividualCollectionSheet) -> Unit,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -120,12 +123,16 @@ internal fun NewIndividualCollectionSheetScreen(
     var showCollectionSheetDialog by rememberSaveable { mutableStateOf(false) }
 
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
-    var repaymentDate by rememberSaveable { mutableLongStateOf(Clock.System.now().toEpochMilliseconds()) }
+    var repaymentDate by rememberSaveable {
+        mutableLongStateOf(
+            Clock.System.now().toEpochMilliseconds(),
+        )
+    }
     val datePickerState = rememberDatePickerState(
         initialSelectedDateMillis = repaymentDate,
         selectableDates = object : SelectableDates {
             override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-                return utcTimeMillis >= Clock.System.now().toEpochMilliseconds()
+                return utcTimeMillis <= Clock.System.now().toEpochMilliseconds()
             }
         },
     )
@@ -188,7 +195,6 @@ internal fun NewIndividualCollectionSheetScreen(
                             showCollectionSheetDialog = false
                             individualCollectionSheet?.let {
                                 onDetail(
-                                    DateHelper.getDateAsStringFromLong(repaymentDate),
                                     it,
                                 )
                             }
@@ -229,15 +235,19 @@ internal fun NewIndividualCollectionSheetScreen(
                         selectedStaff = ""
                     },
                     onOptionSelected = { index, value ->
-                        state.officeList[index].id.let {
-                            getStaffList(it)
-                            officeId = it
+                        state.officeList.getOrNull(index)?.let { selectedOfficeEntity ->
+                            selectedOfficeEntity.id.let {
+                                getStaffList(it)
+                                officeId = it
+                            }
+                            selectedOffice = selectedOfficeEntity.name.toString()
+                            selectedStaff = ""
                         }
-                        selectedOffice = value
-                        selectedStaff = ""
+
                     },
                     label = stringResource(Res.string.feature_collection_sheet_office),
                     options = state.officeList.map { it.name.toString() },
+                    readOnly = true
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 MifosDatePickerTextField(
@@ -254,13 +264,15 @@ internal fun NewIndividualCollectionSheetScreen(
                         selectedStaff = it
                     },
                     onOptionSelected = { index, value ->
-                        state.staffList[index].id?.let {
+                        val selectedStaffEntity = state.staffList[index]
+                        selectedStaffEntity.id?.let {
                             staffId = it
                         }
                         selectedStaff = value
                     },
                     label = stringResource(Res.string.feature_collection_sheet_staff),
                     options = state.staffList.map { it.displayName.toString() },
+                    readOnly = true
                 )
                 Row(
                     modifier = Modifier
@@ -388,46 +400,32 @@ private fun CollectionSheetDialogContent(
     )
 }
 
-@DevicePreview
+class NewIndividualCollectionSheetUiStateProvider :
+    PreviewParameterProvider<NewIndividualCollectionSheetUiState> {
+
+    override val values: Sequence<NewIndividualCollectionSheetUiState>
+        get() = sequenceOf(
+            NewIndividualCollectionSheetUiState(staffList = sampleStaffList),
+            NewIndividualCollectionSheetUiState(officeList = sampleOfficeList),
+            NewIndividualCollectionSheetUiState(error = "Error Occurred"),
+            NewIndividualCollectionSheetUiState(isLoading = true),
+            NewIndividualCollectionSheetUiState(individualCollectionSheet = IndividualCollectionSheet()),
+        )
+}
+
+@Preview
 @Composable
-private fun NewIndividualCollectionSheetPreview() {
-    Column {
-        NewIndividualCollectionSheetScreen(
-            state = NewIndividualCollectionSheetUiState(staffList = sampleStaffList),
-            getStaffList = {},
-            generateCollection = { _, _, _ ->
-            },
-            onDetail = { _, _ -> },
-        )
-        NewIndividualCollectionSheetScreen(
-            state = NewIndividualCollectionSheetUiState(officeList = sampleOfficeList),
-            getStaffList = {},
-            generateCollection = { _, _, _ ->
-            },
-            onDetail = { _, _ -> },
-        )
-        NewIndividualCollectionSheetScreen(
-            state = NewIndividualCollectionSheetUiState(error = "Error Occurred"),
-            getStaffList = {},
-            generateCollection = { _, _, _ ->
-            },
-            onDetail = { _, _ -> },
-        )
-        NewIndividualCollectionSheetScreen(
-            state = NewIndividualCollectionSheetUiState(isLoading = true),
-            getStaffList = {},
-            generateCollection = { _, _, _ ->
-            },
-            onDetail = { _, _ -> },
-        )
-        NewIndividualCollectionSheetScreen(
-            state = NewIndividualCollectionSheetUiState(individualCollectionSheet = IndividualCollectionSheet()),
-            getStaffList = {},
-            generateCollection = { _, _, _ ->
-            },
-            onDetail = { _, _ -> },
-        )
-    }
+private fun NewIndividualCollectionSheetPreview(
+    @PreviewParameter(NewIndividualCollectionSheetUiStateProvider::class)
+    newIndividualCollectionSheetUiState: NewIndividualCollectionSheetUiState,
+) {
+    NewIndividualCollectionSheetScreen(
+        state = newIndividualCollectionSheetUiState,
+        getStaffList = {},
+        generateCollection = { _, _, _ ->
+        },
+        onDetail = { _ -> },
+    )
 }
 
 val sampleStaffList = List(10) {
@@ -438,7 +436,7 @@ val sampleOfficeList = List(10) {
     OfficeEntity(id = it, name = "Name")
 }
 
-@DevicePreview
+@Preview
 @Composable
 private fun CollectionSheetDialogContentPreview() {
     CollectionSheetDialogContent(date = "19 June 2024", member = "5", fillNow = {}, onDismiss = {})

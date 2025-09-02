@@ -25,7 +25,6 @@ import com.mifos.feature.individualCollectionSheet.individualCollectionSheetDeta
 import com.mifos.feature.individualCollectionSheet.paymentDetails.PaymentDetailsScreenRoute
 import com.mifos.room.entities.collectionsheet.IndividualCollectionSheet
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 fun NavGraphBuilder.individualCollectionSheetNavGraph(
@@ -38,7 +37,7 @@ fun NavGraphBuilder.individualCollectionSheetNavGraph(
     ) {
         individualCollectionSheetScreen(
             onBackPressed = onBackPressed,
-            onDetail = { _, sheet ->
+            onDetail = { sheet ->
                 navController.navigateToIndividualCollectionSheetDetailScreen(sheet)
             },
 
@@ -55,7 +54,7 @@ fun NavGraphBuilder.individualCollectionSheetNavGraph(
 
 private fun NavGraphBuilder.individualCollectionSheetScreen(
     onBackPressed: () -> Unit,
-    onDetail: (String, IndividualCollectionSheet) -> Unit,
+    onDetail: (IndividualCollectionSheet) -> Unit,
 ) {
     composable(
         route = CollectionSheetScreens.IndividualCollectionSheetScreen.route,
